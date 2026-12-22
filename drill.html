@@ -351,10 +351,12 @@ async function resetAll() {
   }
   Object.keys(ua).forEach(k=>delete ua[k]);
   Object.keys(uc).forEach(k=>delete uc[k]);
+  Object.keys(ad).forEach(k=>delete ad[k]);
   document.getElementById('fm').value = 'all';
   fi = DATA.map((_,i)=>i);
   pos = 0;
   render();
+  updateDaily();
   setSyncBadge('ok');
 }
 
