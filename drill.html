@@ -87,6 +87,8 @@ select{border:1px solid #ccc;border-radius:8px;padding:6px 10px;font-size:13px;b
 .fillin-input{border:1px solid #ccc;border-radius:8px;padding:9px 12px;font-size:16px;width:100%;outline:none;margin-bottom:10px;-webkit-appearance:none}
 .fillin-input:focus{border-color:#5856d6;box-shadow:0 0 0 3px rgba(88,86,214,.12)}
 .sync-badge{font-size:11px;color:#aaa;margin-left:6px}
+.reset-btn{margin-left:auto;font-size:12px;color:#c0392b;background:#fff;border:1px solid #f0b4ae;border-radius:8px;padding:6px 10px;cursor:pointer}
+.reset-btn:active{background:#fef2f2}
 .sync-badge.ok{color:#34c759}
 .sync-badge.err{color:#ff3b30}
 .hidden{display:none!important}
@@ -145,6 +147,7 @@ select{border:1px solid #ccc;border-radius:8px;padding:6px 10px;font-size:13px;b
         <option value="ng">不正解のみ</option>
       </select>
       <span class="sync-badge" id="sync-badge"></span>
+      <button class="reset-btn" onclick="resetAll()">全問リセット</button>
     </div>
 
     <div class="card">
@@ -283,6 +286,29 @@ async function saveProgress(qnum, userAns, isCorrect) {
     answered_at: new Date().toISOString()
   }, { onConflict: 'user_id,question_num' });
   setSyncBadge(error ? 'err' : 'ok');
+}
+
+// 全問の回答を消して最初からやり直す。サーバーに保存した回答も削除する
+async function resetAll() {
+  const n = Object.keys(ua).length;
+  if (!n) { alert('まだ回答した問題はありません'); return; }
+  if (!confirm('回答済みの ' + n + ' 問をすべて消して、最初からやり直しますか？\nこの操作は元に戻せません。')) return;
+  setSyncBadge('saving');
+  const { data: { user } } = await sb.auth.getUser();
+  const { data, error } = await sb.from('progress').delete().eq('user_id', user.id).select('question_num');
+  // 削除が許可されていないとエラーにならず0件になるので、件数でも失敗を判定する
+  if (error || !data.length) {
+    setSyncBadge('err');
+    alert('リセットできませんでした。通信状態を確認して、もう一度試してください。');
+    return;
+  }
+  Object.keys(ua).forEach(k=>delete ua[k]);
+  Object.keys(uc).forEach(k=>delete uc[k]);
+  document.getElementById('fm').value = 'all';
+  fi = DATA.map((_,i)=>i);
+  pos = 0;
+  render();
+  setSyncBadge('ok');
 }
 
 // ── Drill logic ───────────────────────────────────
